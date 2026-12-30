@@ -62,16 +62,16 @@ Open the interactive menu anytime with:
 
 ## 🏗️ Architecture: Native glibc execution
 
-Termux-Antigravity now implements **a new native glibc patching method**! ("la nueva forma de parche q abra fluidez en X11")  
-Instead of running the entire IDE inside a `proot-distro` container which introduces substantial overhead, we use Termux's `glibc-repo` and `patchelf-glibc` to run the ARM64 binary directly on Termux, only using `proot-distro` to borrow missing Debian libraries via `LD_LIBRARY_PATH`.
+Termux-Antigravity runs **100% natively on Termux without `proot-distro`**!
+It fetches the latest `antigravity-app` `.deb` directly from the official apt repository (`us-central1-apt.pkg.dev`), extracts it with `dpkg-deb`, renames the binary to `antigravity.va39`, and compiles a native C loader helper (`clang`) that invokes `glibc-repo`'s `ld-linux-aarch64.so.1` directly—avoiding `patchelf` seccomp issues on Android and achieving fluid X11 rendering.
 
 ```mermaid
 graph TD
     A[Termux App] --> B[antigravity.sh Menu]
     B --> C[Termux:X11 Server]
-    B --> D[Native glibc patched binary]
-    D -.->|LD_LIBRARY_PATH| E[proot-distro / Debian Libs]
-    D --> F[Fluid X11 Rendering]
+    B --> D[Native C Helper /usr/bin/antigravity]
+    D -->|execv ld-linux-aarch64.so.1| E[antigravity.va39 + glibc-repo]
+    E --> F[Fluid X11 Rendering]
 ```
 
 ### 📋 Requirements / Requisitos

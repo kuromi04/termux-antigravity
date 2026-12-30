@@ -36,49 +36,51 @@ msg_success() {
     fi
 }
 
-msg_info() {
-    local en_msg=$1
-    local es_msg=$2
-    if [ "$LANG_ES" = true ]; then
-        echo -e "${C_INFO}ℹ️  $es_msg${C_NC}"
-    else
-        echo -e "${C_INFO}ℹ️  $en_msg${C_NC}"
-    fi
-}
-
 if [ "$LANG_ES" = true ]; then
-    echo -e "${C_ACCENT}🚀 Iniciando instalación de Termux-Antigravity...${C_NC}"
+    echo -e "${C_ACCENT}🚀 Iniciando instalación nativa de Termux-Antigravity (sin proot-distro)...${C_NC}"
 else
-    echo -e "${C_ACCENT}🚀 Starting Termux-Antigravity Installation...${C_NC}"
+    echo -e "${C_ACCENT}🚀 Starting native Termux-Antigravity Installation (no proot-distro)...${C_NC}"
 fi
 
-msg_step "1/7" "Installing Termux packages..." "Instalando paquetes de Termux..."
-pkg install -y x11-repo
-pkg install -y proot-distro pulseaudio patchelf-glibc glibc-repo libxcomposite-glibc libxfixes-glibc libxext-glibc libxrandr-glibc libxkbcommon-glibc pango-glibc libcairo-glibc alsa-lib-glibc
-
-msg_step "2/7" "Checking Debian installation..." "Verificando instalación de Debian..."
-if [ ! -d "/data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian" ]; then
-    msg_info "Installing debian via proot-distro..." "Instalando debian vía proot-distro..."
-    proot-distro install debian
-else
-    msg_success "Debian is already installed." "Debian ya está instalado."
-fi
-
-msg_step "3/7" "Installing GUI libraries in Debian..." "Instalando librerías GUI en Debian..."
-proot-distro login debian -- sh -c "apt update && apt install -y ca-certificates curl gnupg libasound2 libatk-bridge2.0-0 libatk1.0-0 libatspi2.0-0 libcairo2 libcups2 libdbus-1-3 libdrm2 libexpat1 libgbm1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxkbfile1 libxrandr2 gcc"
+msg_step "1/6" "Installing Termux & glibc packages..." "Instalando paquetes de Termux y glibc..."
+pkg install -y x11-repo glibc-repo
+pkg install -y curl dpkg clang pulseaudio glibc \
+    libxcomposite-glibc libxfixes-glibc libxext-glibc libxrandr-glibc \
+    libxkbcommon-glibc pango-glibc libcairo-glibc alsa-lib-glibc
 
 AGY_DIR="$HOME/.local/share/antigravity"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
 mkdir -p "$AGY_DIR"
-cd "$AGY_DIR"
 
-msg_step "4/7" "Downloading Antigravity..." "Descargando Antigravity..."
-curl -L -o Antigravity.tar.gz "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/1.23.2-4781536860569600/linux-arm/Antigravity.tar.gz"
+msg_step "2/6" "Fetching latest antigravity-app .deb..." "Obteniendo último .deb de antigravity-app..."
+REPO_URL="https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev"
+DEB_PATH=$(curl -fsSL "$REPO_URL/dists/antigravity-app-debian/main/binary-arm64/Packages" | awk '/^Filename: /{f=$2} END{print f}')
+if [ -z "$DEB_PATH" ]; then
+    echo "Error: Could not resolve antigravity-app .deb from apt repository." >&2
+    exit 1
+fi
+curl -fsSL -o "$TMP_DIR/antigravity-app.deb" "$REPO_URL/$DEB_PATH"
 
-msg_step "5/7" "Extracting Antigravity..." "Extrayendo Antigravity..."
-tar -xzf Antigravity.tar.gz --strip-components=1
-rm Antigravity.tar.gz
+msg_step "3/6" "Extracting .deb package..." "Extrayendo paquete .deb..."
+dpkg-deb -x "$TMP_DIR/antigravity-app.deb" "$TMP_DIR/extract"
 
-msg_step "6/7" "Compiling localtime fix..." "Compilando parche localtime..."
+AGY_SRC=""
+for candidate in "$TMP_DIR/extract/usr/share/antigravity" "$TMP_DIR/extract/opt/antigravity" "$TMP_DIR/extract/opt/Antigravity"; do
+    if [ -x "$candidate/antigravity" ]; then
+        AGY_SRC="$candidate"
+        break
+    fi
+done
+if [ -z "$AGY_SRC" ]; then
+    echo "Error: Could not find antigravity binary inside .deb." >&2
+    exit 1
+fi
+
+rm -rf "${AGY_DIR:?}/"*
+cp -a "$AGY_SRC/." "$AGY_DIR/"
+
+msg_step "4/6" "Compiling native localtime fix..." "Compilando parche localtime nativo..."
 cat << 'EOF' > "$AGY_DIR/localtime_fix.c"
 #include <time.h>
 struct tm *localtime64(const time_t *timep) {
@@ -88,26 +90,41 @@ struct tm *localtime64_r(const time_t *timep, struct tm *result) {
     return localtime_r(timep, result);
 }
 EOF
-proot-distro login debian -- gcc -shared -fPIC -o /data/data/com.termux/files/home/.local/share/antigravity/liblocaltime_fix.so /data/data/com.termux/files/home/.local/share/antigravity/localtime_fix.c
+clang -shared -fPIC -o "$AGY_DIR/liblocaltime_fix.so" "$AGY_DIR/localtime_fix.c"
 
-msg_step "7/7" "Patching interpreter and creating launcher..." "Parcheando intérprete y creando lanzador..."
-patchelf --set-interpreter /data/data/com.termux/files/usr/glibc/lib/ld-linux-aarch64.so.1 "$AGY_DIR/antigravity"
+msg_step "5/6" "Building native glibc loader helper (.va39)..." "Compilando helper nativo de glibc (.va39)..."
+mv "$AGY_DIR/antigravity" "$AGY_DIR/antigravity.va39"
+chmod +x "$AGY_DIR/antigravity.va39"
+
+cat << 'EOF' > "$TMP_DIR/helper.c"
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(int argc, char **argv) {
+    char **args = malloc((argc + 5) * sizeof(char *));
+    args[0] = "/data/data/com.termux/files/usr/glibc/lib/ld-linux-aarch64.so.1";
+    args[1] = "--library-path";
+    args[2] = "/data/data/com.termux/files/usr/glibc/lib";
+    args[3] = "/data/data/com.termux/files/home/.local/share/antigravity/antigravity.va39";
+    args[4] = "--no-sandbox";
+    for (int i = 1; i < argc; i++) {
+        args[4 + i] = argv[i];
+    }
+    args[4 + argc] = NULL;
+    return execv(args[0], args);
+}
+EOF
 
 WRAPPER="/data/data/com.termux/files/usr/bin/antigravity"
-cat << 'EOF' > "$WRAPPER"
-#!/data/data/com.termux/files/usr/bin/bash
-export LD_LIBRARY_PATH="/data/data/com.termux/files/usr/glibc/lib:/data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian/rootfs/usr/lib/aarch64-linux-gnu:/data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian/rootfs/lib/aarch64-linux-gnu"
-export LD_PRELOAD="/data/data/com.termux/files/home/.local/share/antigravity/liblocaltime_fix.so"
-exec /data/data/com.termux/files/home/.local/share/antigravity/antigravity --no-sandbox "$@"
-EOF
+clang "$TMP_DIR/helper.c" -o "$WRAPPER"
 chmod +x "$WRAPPER"
 
-# Create X11 xstartup script
+msg_step "6/6" "Configuring Termux:X11 xstartup..." "Configurando xstartup para Termux:X11..."
 mkdir -p "$HOME/.termux/x11"
 XSTARTUP="$HOME/.termux/x11/xstartup"
 cat << 'EOF' > "$XSTARTUP"
 #!/data/data/com.termux/files/usr/bin/bash
-# Termux-Antigravity X11 Startup Script
+# Termux-Antigravity Native X11 Startup Script
 
 if ! pgrep -x "pulseaudio" > /dev/null; then
     pulseaudio --start --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" --exit-idle-time=-1 2>/dev/null || true
@@ -125,8 +142,9 @@ else
     fi
 fi
 
-exec /data/data/com.termux/files/usr/bin/antigravity --no-sandbox "$@"
+export LD_PRELOAD="/data/data/com.termux/files/home/.local/share/antigravity/liblocaltime_fix.so"
+exec /data/data/com.termux/files/usr/bin/antigravity "$@"
 EOF
 chmod +x "$XSTARTUP"
 
-msg_success "Installation completed successfully!" "¡Instalación completada exitosamente!"
+msg_success "Native installation completed successfully!" "¡Instalación nativa completada exitosamente!"
