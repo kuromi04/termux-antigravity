@@ -146,7 +146,7 @@ print_header() {
 
     if [ -n "$xdisp" ]; then
         if is_xfce_desktop_running; then
-            st_x11="${C_GREEN}● ${xdisp} (desktop)${C_NC}"
+            st_x11="${C_GREEN}● ${xdisp} (XFCE)${C_NC}"
         else
             st_x11="${C_GREEN}● ${xdisp}${C_NC}"
         fi
@@ -335,9 +335,10 @@ action_diagnostics() {
     printf "  • %-26s : %b\n" "Active X11 Display" "$( [ -n "$xdisp" ] && echo "${C_GREEN}${xdisp}${C_NC}" || echo "${C_AMBER}Not active${C_NC}" )"
     printf "  • %-26s : %b\n" "Window Manager" "$( is_wm_running && echo "${C_GREEN}Running${C_NC}" || echo "${C_MUTED}Not running${C_NC}" )"
     printf "  • %-26s : %b\n" "PulseAudio" "$( is_pulse_running && echo "${C_GREEN}Running${C_NC}" || echo "${C_MUTED}Not running${C_NC}" )"
+    printf "  • %-26s : %b\n" "i-HakLab 'desktop' cmd" "$( command -v desktop >/dev/null 2>&1 && echo "${C_GREEN}Detected${C_NC} (optional XFCE integration active)" || echo "${C_MUTED}Not installed (standalone X11 mode active)${C_NC}" )"
     printf "  • %-26s : %b\n" "Antigravity wrapper" "$( [ -x "$AGY_BIN" ] && echo "${C_GREEN}OK${C_NC} ($AGY_BIN)" || echo "${C_RED}MISSING${C_NC}" )"
-    printf "  • %-26s : %b\n" "XFCE Desktop Bridge" "$( [ -x "$PREFIX/bin/antigravity-x11" ] && echo "${C_GREEN}OK${C_NC} ($PREFIX/bin/antigravity-x11)" || echo "${C_AMBER}MISSING${C_NC}" )"
-    printf "  • %-26s : %b\n" "XFCE App Entry" "$( [ -f "$PREFIX/share/applications/antigravity.desktop" ] && echo "${C_GREEN}OK${C_NC}" || echo "${C_AMBER}MISSING${C_NC}" )"
+    printf "  • %-26s : %b\n" "X11 / Desktop Bridge" "$( [ -x "$PREFIX/bin/antigravity-x11" ] && echo "${C_GREEN}OK${C_NC} ($PREFIX/bin/antigravity-x11)" || echo "${C_AMBER}MISSING${C_NC}" )"
+    printf "  • %-26s : %b\n" "Desktop App Entry" "$( [ -f "$PREFIX/share/applications/antigravity.desktop" ] && echo "${C_GREEN}OK${C_NC}" || echo "${C_AMBER}MISSING${C_NC}" )"
     printf "  • %-26s : %b\n" "Antigravity ELF" "$( [ -x "$AGY_REAL" ] && echo "${C_GREEN}OK${C_NC} (v$(get_ide_version))" || echo "${C_RED}MISSING${C_NC}" )"
 
     local ls_bin="$AGY_DIR/resources/app/extensions/antigravity/bin/language_server_linux_arm"

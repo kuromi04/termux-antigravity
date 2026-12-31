@@ -59,8 +59,8 @@
       Termux-Antigravity
     </text>
 
-    <text x="2" y="90" fill="#94a3b8" font-family="Segoe UI, Ubuntu, DejaVu Sans, sans-serif" font-size="21" font-weight="500">
-      Google Antigravity IDE natively on Android · XFCE Desktop &amp; Termux Bridge
+      <text x="2" y="90" fill="#94a3b8" font-family="Segoe UI, Ubuntu, DejaVu Sans, sans-serif" font-size="21" font-weight="500">
+      Google Antigravity IDE natively on Android · Standalone X11 &amp; XFCE / i-HakLab Ready
     </text>
 
     <!-- Feature Pills -->
@@ -72,7 +72,7 @@
 
       <rect x="168" y="0" width="166" height="36" rx="10" fill="#132a26" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.2"/>
       <text x="251" y="23" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="700">
-        desktop (:0)
+        Termux:X11
       </text>
 
       <rect x="348" y="0" width="198" height="36" rx="10" fill="#231738" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1.2"/>

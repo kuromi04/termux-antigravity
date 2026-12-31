@@ -431,8 +431,8 @@ int main(int argc, char **argv) {
         } else if (access("/data/data/com.termux/files/usr/tmp/.X11-unix/X1", F_OK) == 0) {
             setenv("DISPLAY", ":1", 1);
         } else {
-            fprintf(stderr, "Antigravity IDE requires an active Termux:X11 or 'desktop' session.\n");
-            fprintf(stderr, "Run: antigravity-x11  (or start 'desktop' first)\n");
+            fprintf(stderr, "Antigravity IDE requires an active Termux:X11 display.\n");
+            fprintf(stderr, "Run: antigravity-menu  or  antigravity-x11\n");
             return 1;
         }
     }
@@ -503,9 +503,9 @@ EOF
     chmod +x "$PREFIX/bin/antigravity-menu"
 fi
 
-# 7. XFCE 'desktop' menu & ~/Desktop shortcut integration + verification
-msg_step "7/7" "Registering XFCE 'desktop' launchers & running verification..." \
-               "Registrando accesos directos en XFCE 'desktop' y verificando..."
+# 7. Standard XDG / XFCE / i-HakLab desktop launcher integration + verification
+msg_step "7/7" "Registering X11 & optional XFCE/i-HakLab launchers & verifying..." \
+               "Registrando lanzadores X11 (y soporte opcional XFCE / i-HakLab) y verificando..."
 mkdir -p "$PREFIX/share/applications" "$HOME/Desktop"
 DESKTOP_ENTRY="$PREFIX/share/applications/antigravity.desktop"
 cat > "$DESKTOP_ENTRY" <<'EOF'
@@ -541,8 +541,8 @@ fi
 
 VER_OUT="$("$WRAPPER" --version 2>/dev/null | head -n 1 || true)"
 if [ -n "$VER_OUT" ]; then
-    msg_ok "Google Antigravity IDE (Electron $VER_OUT) installed & ready for 'desktop' / 'antigravity-x11'!" \
-           "¡Google Antigravity IDE (Electron $VER_OUT) instalado y listo para 'desktop' y 'antigravity-x11'!"
+    msg_ok "Google Antigravity IDE (Electron $VER_OUT) installed! Run 'antigravity-menu' or 'antigravity-x11'." \
+           "¡Google Antigravity IDE (Electron $VER_OUT) instalado! Ejecuta 'antigravity-menu' o 'antigravity-x11'."
 else
     msg_err "Antigravity verification failed." \
             "Falló la verificación de Antigravity."
