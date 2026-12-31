@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090812"/>
+      <stop offset="50%" stop-color="#110e24"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <linearGradient id="orbA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="orbB" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="markGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="55%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.2"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="380" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="380" rx="22" fill="url(#grid)"/>
+
+  <circle cx="200" cy="190" r="240" fill="url(#orbA)"/>
+  <circle cx="1030" cy="180" r="250" fill="url(#orbB)"/>
+
+  <!-- Subtle outer frame -->
+  <rect x="14" y="14" width="1172" height="352" rx="16" fill="none" stroke="#818cf8" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <!-- Emblem Card -->
+  <g transform="translate(88, 78)">
+    <rect x="0" y="0" width="224" height="224" rx="48" fill="#121026" stroke="#818cf8" stroke-opacity="0.38" stroke-width="2"/>
+    <ellipse cx="112" cy="168" rx="68" ry="15" fill="none" stroke="url(#ringGrad)" stroke-width="3"/>
+    <ellipse cx="112" cy="168" rx="42" ry="8" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.6"/>
+    <!-- Antigravity levitating A-curve -->
+    <path d="M 112 44 C 95 44, 83 84, 64 136 C 59 149, 68 154, 77 144 C 90 128, 97 104, 112 104 C 127 104, 134 128, 147 144 C 156 154, 165 149, 160 136 C 141 84, 129 44, 112 44 Z"
+          fill="url(#markGrad)"/>
+    <circle cx="112" cy="34" r="5" fill="#34d399"/>
+  </g>
+
+  <!-- Title & Typography -->
+  <g transform="translate(356, 118)">
+    <rect x="0" y="-26" width="252" height="30" rx="15" fill="#1e1b3a" stroke="#a855f7" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="16" y="-6" fill="#c084fc" font-family="Segoe UI, Ubuntu, DejaVu Sans, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">
+      TERMUX:X11 · NATIVE ARM64
+    </text>
+
+    <text x="0" y="48" fill="#f8fafc" font-family="Segoe UI, Ubuntu, DejaVu Sans, sans-serif" font-size="54" font-weight="800" letter-spacing="-0.8">
+      Termux-Antigravity
+    </text>
+
+    <text x="2" y="90" fill="#94a3b8" font-family="Segoe UI, Ubuntu, DejaVu Sans, sans-serif" font-size="21" font-weight="500">
+      Google Antigravity IDE natively on Android · XFCE Desktop &amp; Termux Bridge
+    </text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 122)">
+      <rect x="0" y="0" width="154" height="36" rx="10" fill="#152238" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="77" y="23" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="700">
+        glibc ARM64
+      </text>
+
+      <rect x="168" y="0" width="166" height="36" rx="10" fill="#132a26" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="251" y="23" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="700">
+        desktop (:0)
+      </text>
+
+      <rect x="348" y="0" width="198" height="36" rx="10" fill="#231738" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="447" y="23" text-anchor="middle" fill="#e9d5ff" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="700">
+        VirGL / SwiftShader
+      </text>
+
+      <rect x="560" y="0" width="184" height="36" rx="10" fill="#1f2437" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="652" y="23" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="700">
+        by @kuromi04
+      </text>
+    </g>
+  </g>
+</svg>

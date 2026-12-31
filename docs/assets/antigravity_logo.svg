@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131026"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <linearGradient id="archGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="orbitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#cardBg)" stroke="#818cf8" stroke-opacity="0.45" stroke-width="3"/>
+  <ellipse cx="128" cy="192" rx="76" ry="17" fill="none" stroke="url(#orbitGrad)" stroke-width="3.5"/>
+  <ellipse cx="128" cy="192" rx="46" ry="9" fill="none" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M 128 52 C 109 52, 95 96, 74 155 C 68 170, 79 175, 89 164 C 103 146, 111 119, 128 119 C 145 119, 153 146, 167 164 C 177 175, 188 170, 182 155 C 161 96, 147 52, 128 52 Z"
+        fill="url(#archGrad)"/>
+  <circle cx="128" cy="39" r="6" fill="#34d399"/>
+</svg>

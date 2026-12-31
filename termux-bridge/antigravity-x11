@@ -1,0 +1,184 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ============================================================
+#  antigravity-x11 — Termux Bridge Launcher for Antigravity IDE
+#  Author: @maka0024 · kuromi04
+#
+#  Works seamlessly in both modes (just like obs-virgl):
+#    1) Inside an active 'desktop' (XFCE4 / DISPLAY=:0) session
+#    2) Standalone on Termux:X11 (auto-starts X11 + xfwm4 + audio)
+# ============================================================
+set -euo pipefail
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+TMP_DIR="${TMPDIR:-$PREFIX/tmp}"
+AGY_DIR="$HOME/.local/share/antigravity"
+AGY_REAL="$AGY_DIR/antigravity.real"
+AGY_BIN="$PREFIX/bin/antigravity"
+CONFIG_FILE="$HOME/.antigravity_config"
+LOG_FILE="$HOME/.antigravity_gui.log"
+VIRGL_SOCK="$TMP_DIR/.virgl_test"
+
+LANG_ES=true
+GPU_ACCEL=false
+if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck disable=SC1090
+    source "$CONFIG_FILE"
+elif [[ "${LANG:-}" =~ ^es ]]; then
+    LANG_ES=true
+else
+    LANG_ES=false
+fi
+
+if [ "${ANTIGRAVITY_GPU_ACCEL:-0}" = "1" ]; then
+    GPU_ACCEL=true
+fi
+
+if [ ! -x "$AGY_BIN" ] || [ ! -x "$AGY_REAL" ]; then
+    if [ "$LANG_ES" = true ]; then
+        echo "[antigravity-x11] Error: Antigravity IDE no está instalado. Ejecuta ./install.sh primero." >&2
+    else
+        echo "[antigravity-x11] Error: Antigravity IDE is not installed. Run ./install.sh first." >&2
+    fi
+    exit 1
+fi
+
+is_display_alive() {
+    local d="${1#:}"
+    local sock="$TMP_DIR/.X11-unix/X${d}"
+    [ -S "$sock" ] || return 1
+    if command -v xprop >/dev/null 2>&1; then
+        DISPLAY=":${d}" xprop -root >/dev/null 2>&1 || return 1
+    elif command -v xrandr >/dev/null 2>&1; then
+        DISPLAY=":${d}" xrandr >/dev/null 2>&1 || return 1
+    fi
+    return 0
+}
+
+detect_active_display() {
+    # Respect current DISPLAY if alive (e.g. launched from XFCE 'desktop' menu on :0)
+    if [ -n "${DISPLAY:-}" ] && is_display_alive "$DISPLAY"; then
+        echo "$DISPLAY"
+        return 0
+    fi
+    # Prioritize :0 ('desktop' command default), then :1, then :2
+    local d
+    for d in 0 1 2; do
+        if is_display_alive "$d"; then
+            echo ":${d}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if command -v termux-wake-lock >/dev/null 2>&1; then
+    termux-wake-lock 2>/dev/null || true
+fi
+
+# 1. Reuse active 'desktop' (:0) or standalone X11 session, or start Termux:X11 on :0
+ACTIVE_DISPLAY="$(detect_active_display || true)"
+STANDALONE_X11=false
+
+if [ -z "$ACTIVE_DISPLAY" ]; then
+    STANDALONE_X11=true
+    ACTIVE_DISPLAY="${ANTIGRAVITY_DISPLAY:-:0}"
+    DISP_NUM="${ACTIVE_DISPLAY#:}"
+    echo "[antigravity-x11] Starting Termux:X11 server on ${ACTIVE_DISPLAY}..."
+    rm -f "$TMP_DIR/.X11-unix/X${DISP_NUM}" "$TMP_DIR/.X${DISP_NUM}-lock" 2>/dev/null || true
+    am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1 || true
+    setsid termux-x11 "$ACTIVE_DISPLAY" >/dev/null 2>&1 < /dev/null &
+
+    WAITED=0
+    until is_display_alive "$ACTIVE_DISPLAY"; do
+        sleep 1
+        WAITED=$((WAITED + 1))
+        if [ "$WAITED" -ge 25 ]; then
+            echo "[antigravity-x11] Error: Termux:X11 did not respond within 25s." >&2
+            exit 1
+        fi
+    done
+else
+    am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1 || true
+fi
+
+export DISPLAY="$ACTIVE_DISPLAY"
+export XDG_RUNTIME_DIR="$TMP_DIR"
+
+# 2. Ensure PulseAudio is available without disturbing 'desktop' audio setup
+if [ -S "$TMP_DIR/pulse/native" ]; then
+    export PULSE_SERVER="unix:$TMP_DIR/pulse/native"
+else
+    if ! pgrep -x "pulseaudio" >/dev/null 2>&1; then
+        pulseaudio --start \
+            --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" \
+            --exit-idle-time=-1 2>/dev/null || true
+    fi
+    export PULSE_SERVER="127.0.0.1"
+fi
+
+# 3. Window manager & low-latency compositor tuning (matches obs-virgl)
+if ! pgrep -x "xfwm4" >/dev/null 2>&1 && ! pgrep -x "fluxbox" >/dev/null 2>&1 && ! pgrep -x "openbox" >/dev/null 2>&1 && ! pgrep -x "bspwm" >/dev/null 2>&1; then
+    if [ "$STANDALONE_X11" = true ] || ! pgrep -f "xfce4-session" >/dev/null 2>&1; then
+        if command -v xfwm4 >/dev/null 2>&1; then
+            setsid xfwm4 --compositor=off >/dev/null 2>&1 < /dev/null &
+            sleep 1
+        elif command -v fluxbox >/dev/null 2>&1; then
+            setsid fluxbox >/dev/null 2>&1 < /dev/null &
+            sleep 1
+        fi
+    fi
+fi
+
+if command -v xfconf-query >/dev/null 2>&1; then
+    DISPLAY="$ACTIVE_DISPLAY" xfconf-query -c xfwm4 -p /general/use_compositing -s false >/dev/null 2>&1 || true
+    DISPLAY="$ACTIVE_DISPLAY" xfconf-query -c xfwm4 -p /general/vblank_mode -s off >/dev/null 2>&1 || true
+fi
+
+# 4. Graphics pipeline: SwiftShader (default rock-solid) or native VirGL GPU (EGL/GLES)
+if [ "$GPU_ACCEL" = true ] && command -v virgl_test_server_android >/dev/null 2>&1; then
+    if pgrep -f "virgl_test_server_android.*--angle-gl" >/dev/null 2>&1; then
+        pkill -f "virgl_test_server_android" 2>/dev/null || true
+        sleep 0.5
+    fi
+    if ! pgrep -f "virgl_test_server_android" >/dev/null 2>&1; then
+        rm -f "$VIRGL_SOCK" 2>/dev/null || true
+        echo "[antigravity-x11] Starting native VirGL GPU server (EGL/GLES)..."
+        setsid virgl_test_server_android >/dev/null 2>&1 < /dev/null &
+        for _ in 1 2 3 4 5; do
+            [ -S "$VIRGL_SOCK" ] && break
+            sleep 0.5
+        done
+    fi
+    export ANTIGRAVITY_GPU_ACCEL=1
+    export GALLIUM_DRIVER=virpipe
+    export MESA_GL_VERSION_OVERRIDE=4.3
+    export MESA_GLES_VERSION_OVERRIDE=3.1
+    export MESA_NO_ERROR=1
+    export vblank_mode=0
+else
+    unset ANTIGRAVITY_GPU_ACCEL 2>/dev/null || true
+fi
+
+# 5. Launch detached so closing terminal or menu never turns X11 black
+if [ "${ANTIGRAVITY_FOREGROUND:-0}" = "1" ]; then
+    exec "$AGY_BIN" "$@"
+fi
+
+setsid "$AGY_BIN" "$@" >> "$LOG_FILE" 2>&1 < /dev/null &
+sleep 2
+
+if pgrep -f "$AGY_REAL" >/dev/null 2>&1; then
+    if [ "$LANG_ES" = true ]; then
+        echo "  ✅ Antigravity IDE activo en DISPLAY=${ACTIVE_DISPLAY} (Termux:X11 / desktop)."
+    else
+        echo "  ✅ Antigravity IDE active on DISPLAY=${ACTIVE_DISPLAY} (Termux:X11 / desktop)."
+    fi
+else
+    if [ "$LANG_ES" = true ]; then
+        echo "  ❌ Antigravity se cerró al iniciar. Revisa $LOG_FILE" >&2
+    else
+        echo "  ❌ Antigravity exited on startup. Check $LOG_FILE" >&2
+    fi
+    tail -n 20 "$LOG_FILE" 2>/dev/null || true
+    exit 1
+fi
